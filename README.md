@@ -1,6 +1,6 @@
 # luna-ime
 
-基于 RIME + 白霜拼音的自研中文输入法项目。Windows 使用小狼毫 Weasel，Android 使用同文 Trime，共同步一套配置、短语、词库与统计数据。架构与底座选型见 `docs/ARCHITECTURE.md`，开发计划见 `docs/PLAN.md`，模块细则见 `docs/DESIGN.md`。
+基于 RIME + 白霜拼音的自研中文输入法项目。Windows 使用小狼毫 Weasel，Android 使用同文 Trime，共同步一套配置、短语、词库与统计数据。架构与底座选型见 `docs/ARCHITECTURE.md`，开发计划见 `docs/PLAN.md`，冻结基线见 `docs/BASELINE.md`，模块细则见 `docs/DESIGN.md`。
 
 ## 目录结构
 
@@ -10,7 +10,7 @@ luna-ime/
   windows/      Weasel 专用补丁
   android/      Trime 专用配置片段（合并进 trime.yaml）
   devices/      按设备分目录：stats/<日期>.jsonl、userdb-export.txt
-  tools/        sync.py（WebDAV 双向同步，仅标准库）
+  tools/        sync.py（WebDAV 双向同步）、userdb.py（词频文本合并，仅标准库）
   deploy/       windows.ps1、android.sh
   tests/        同步逻辑单元测试
   docs/DESIGN.md
@@ -54,18 +54,25 @@ $env:LUNA_WEBDAV_PASSWORD = "your-app-password"
 python tools/sync.py --platform windows --device-id win-home
 ```
 
-未设置环境变量时脚本直接报错退出。`--dry-run` 只打印计划不执行写入。冲突文件生成 `.bak.<时间戳>` 与 `.remote.<时间戳>`，脚本退出码为 3 以提示人工合并。
+未设置环境变量时脚本直接报错退出。`--dry-run` 只打印计划不执行写入。同步执行前以 PROPFIND 发现远端文件，可拉取另一台设备新增内容；本设备统计双边变化时按 `event_id` 合并回传，其他设备统计只下载不回传。冲突文件生成 `.bak.<时间戳>` 与 `.remote.<时间戳>`，脚本退出码为 3 以提示人工合并。
 
-用户词频库不直接同步：在本机用 `rime_dict_manager` 导出 `*.userdb` 为文本格式，保存为 `devices/<设备ID>/userdb-export.txt` 后再同步；恢复端导入该文本后重新部署。
+用户词频库不直接同步：在本机用 `rime_dict_manager` 导出 `*.userdb` 为三列文本后合并，保存为 `devices/<设备ID>/userdb-export.txt` 再同步；恢复端导入合并文本后重新部署。
+
+```powershell
+python tools/userdb.py devices/win-home/export-a.txt devices/win-home/export-b.txt --base devices/win-home/userdb-export.txt --out devices/win-home/userdb-export.txt
+```
+
+指定 `--base` 时逐条比对基线词条次数，任一降低则以退出码 3 拒绝写出。
 
 ### 4. 验证
 
 ```powershell
-python -m unittest discover -s tests -v
+python -I tests/test_sync.py
+python -I tests/test_userdb.py
 pwsh -File deploy/windows.ps1 -TargetRoot "$env:TEMP\LUNA-rime-test" -WhatIf:$true
 ```
 
-预期：单元测试全部通过；部署演练只打印将复制的文件清单，不写入真实 `%APPDATA%\Rime`。
+预期：`test_sync.py` 13 项、`test_userdb.py` 7 项全部通过（输出以 `OK` 结尾）；部署演练只打印计划复制的文件清单，不写入真实 `%APPDATA%\Rime`。本机当前无小狼毫数据目录与 `LUNA_WEBDAV_*` 环境变量，真实双向同步验收按下方步骤在环境就绪后执行。
 
 真实环境验收（需 WebDAV 与双端设备）：
 
