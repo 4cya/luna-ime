@@ -50,6 +50,7 @@ import com.osfans.trime.data.theme.ThemeScope
 import com.osfans.trime.ime.composition.CandidatesView
 import com.osfans.trime.ime.keyboard.InputFeedbackManager
 import com.osfans.trime.ime.luna.StatsRecorder
+import com.osfans.trime.ime.voice.VoiceInputController
 import com.osfans.trime.receiver.RimeIntentReceiver
 import com.osfans.trime.util.any
 import com.osfans.trime.util.findSectionFrom
@@ -571,6 +572,7 @@ open class TrimeInputMethodService : LifecycleInputMethodService() {
         Timber.d("onStartInputView: restarting=$restarting")
         InputFeedbackManager.startInput()
         StatsRecorder.newSession()
+        VoiceInputController.preload(this)
         postRimeJob {
             updateRimeOption(this)
         }

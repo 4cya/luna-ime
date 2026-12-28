@@ -112,7 +112,7 @@ class SherpaOnnxLocalProvider(
         }
         chunks = ArrayList()
         if (total == 0) return null
-        val engine = recognizer ?: createRecognizer().also { recognizer = it }
+        val engine = engine()
         val stream = engine.createStream()
         try {
             stream.acceptWaveform(audio, SAMPLE_RATE)
@@ -123,6 +123,17 @@ class SherpaOnnxLocalProvider(
         } finally {
             stream.release()
         }
+    }
+
+    @Synchronized
+    private fun engine(): OfflineRecognizer = recognizer ?: createRecognizer().also { recognizer = it }
+
+    /** 提前加载模型，降低第一句识别延迟；缺模型时抛 VoiceException。 */
+    @Synchronized
+    fun warmup() {
+        requireFile("model.int8.onnx")
+        requireFile("tokens.txt")
+        engine()
     }
 
     private fun createRecognizer(): OfflineRecognizer {
