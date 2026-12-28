@@ -72,7 +72,7 @@ python -I tests/test_userdb.py
 pwsh -File deploy/windows.ps1 -TargetRoot "$env:TEMP\LUNA-rime-test" -WhatIf:$true
 ```
 
-预期：`test_sync.py` 13 项、`test_userdb.py` 7 项全部通过（输出以 `OK` 结尾）；部署演练只打印计划复制的文件清单，不写入真实 `%APPDATA%\Rime`。本机当前无小狼毫数据目录与 `LUNA_WEBDAV_*` 环境变量，真实双向同步验收按下方步骤在环境就绪后执行。
+预期：`test_sync.py` 14 项、`test_userdb.py` 7 项全部通过（输出以 `OK` 结尾）；部署演练只打印计划复制的文件清单，不写入真实 `%APPDATA%\Rime`。本机小狼毫 0.18.0 与白霜底座已部署并重新部署成功（`LUNA_WEBDAV_*` 未持久化设置，同步用进程内环境变量执行），真实跨设备拉取按下方步骤在第二台设备验收。
 
 真实环境验收（需 WebDAV 与双端设备）：
 
