@@ -115,7 +115,7 @@ object VoiceInputController {
                 withContext(Dispatchers.Main) { toast(service, "未识别到内容") }
                 return@launch
             }
-            withContext(Dispatchers.Main) { service.commitText(result.text) }
+            withContext(Dispatchers.Main) { service.commitText(result.text, "voice") }
         }
     }
 

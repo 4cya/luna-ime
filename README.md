@@ -70,6 +70,7 @@ python tools/userdb.py devices/win-home/export-a.txt devices/win-home/export-b.t
 python -I tests/test_sync.py
 python -I tests/test_userdb.py
 python -I tests/test_voice.py
+python -I tests/test_stats.py
 pwsh -File deploy/windows.ps1 -TargetRoot "$env:TEMP\LUNA-rime-test" -WhatIf:$true
 ```
 
@@ -96,6 +97,23 @@ Android 端以 overlay 方式扩展同文 Trime v3.3.13：`android/trime/overlay
 
 验收状态（2026-12-28）：Windows 侧本机 sherpa-onnx 2.0.4 与 SenseVoice 模型（`models/sensevoice/`，不入 Git）已就绪，官方中文测试音频真实识别输出 `开饭时间早上九点至下午五点`，来源 `voice`。Android 侧在 MuMu 12（x86_64）安装自构建 Trime 调试包，长按空格触发本地语音：权限申请、录音、sherpa-onnx SenseVoice 解码与 `commitText` 上屏全链路已跑通；模拟器麦克风输入为静音，静音门限生效提示“未识别到内容”，真实人声识别需真机验收。豆包流式协议仍未实现。
 
-## 后续阶段
+## 第三阶段（进行中）
 
-- 第三阶段：上屏统计钩子与统计面板、Windows 候选自动翻译、场景自动匹配。
+### 统计
+
+Android 端 `StatsRecorder` 已接入 Trime `commitText` 与 `onStartInputView`：每次上屏向用户目录 `devices/<installation_id>/stats/<YYYY-MM-DD>.jsonl` 追加事件（`event_id`、`date`、`device_id`、`ts`、`source`、`chars`、`session_seq`、`scene`），语音上屏来源记 `voice`，拼音及其它上屏记 `pinyin`。Trime 外部存储同步会把文件镜像到 `/sdcard/Documents/rime/devices/`，可 `adb pull /sdcard/Documents/rime/devices devices/` 收集后由同步工具上传。
+
+汇总查看（跨设备按 `event_id` 去重，非法行报文件与行号并以退出码 2 拒绝）：
+
+```powershell
+python tools/stats.py --root .
+python tools/stats.py --root . --date 2026-12-28
+```
+
+### 候选译文
+
+白霜方案自带 `en_gloss` Lua 过滤器（OpenCC 中英/英中词表写入候选注释），`shared/rime_frost.custom.yaml` 将 `chinese_english` 默认置为“翻译开”。部署脚本会把该补丁分发到两端；Trime 重新部署后候选注释直接可见（实测输入 `nihao` 首选“你好”附 `(hello how are you)`）。小狼毫侧应用补丁后需在托盘菜单执行“重新部署”。
+
+### 待完成
+
+场景自动匹配与手动切换界面、Windows 语音常驻服务（Rust + sherpa-onnx C API）、豆包流式、统计面板 UI。

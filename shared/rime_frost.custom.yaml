@@ -1,0 +1,23 @@
+# 白霜方案补丁：默认开启候选译文（chinese_english 置为第二态“翻译开”）。
+patch:
+  switches:
+    - name: ascii_mode
+      states: [ 中文, 英文 ]
+    - name: traditionalization
+      states: [ 简体, 繁体 ]
+    - name: full_shape
+      states: [ 半角, 全角 ]
+    - name: ascii_punct
+      states: [ 。，, ．， ]
+    - name: emoji
+      states: [ 💀, 😄 ]
+    - name: chinese_english
+      reset: 1
+      states: [ 翻译关, 翻译开 ]
+    - name: mars
+      reset: 0
+      states: [ 地, 煋 ]
+    - name: chaifen
+      states: [ 拆分不提示, 拆分提示 ]
+    - name: pin_cand
+      states: [ 固顶关, 固顶开 ]
