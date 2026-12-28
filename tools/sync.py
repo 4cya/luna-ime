@@ -214,6 +214,8 @@ class WebDAVClient:
             raise SyncError(f"MKCOL {rel} 失败，HTTP {status}")
 
     def ensure_dirs(self, rel: str) -> None:
+        # 先确保同步根目录（luna-ime）存在，否则子目录 MKCOL 会返回 409。
+        self.mkcol("")
         parts = Path(rel).parent.parts
         cur = ""
         for part in parts:
