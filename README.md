@@ -10,7 +10,7 @@ luna-ime/
   windows/      Weasel 专用补丁
   android/      Trime 专用配置片段（合并进 trime.yaml）
   devices/      按设备分目录：stats/<日期>.jsonl、userdb-export.txt
-  tools/        sync.py（WebDAV 双向同步）、userdb.py（词频文本合并，仅标准库）
+  tools/        sync.py（WebDAV 双向同步）、userdb.py（词频文本合并）、voice/（统一 ASR 接口与本地 CLI，仅标准库）
   deploy/       windows.ps1、android.sh
   tests/        同步逻辑单元测试
   docs/DESIGN.md
@@ -69,10 +69,11 @@ python tools/userdb.py devices/win-home/export-a.txt devices/win-home/export-b.t
 ```powershell
 python -I tests/test_sync.py
 python -I tests/test_userdb.py
+python -I tests/test_voice.py
 pwsh -File deploy/windows.ps1 -TargetRoot "$env:TEMP\LUNA-rime-test" -WhatIf:$true
 ```
 
-预期：`test_sync.py` 14 项、`test_userdb.py` 7 项全部通过（输出以 `OK` 结尾）；部署演练只打印计划复制的文件清单，不写入真实 `%APPDATA%\Rime`。本机小狼毫 0.18.0 与白霜底座已部署并重新部署成功（`LUNA_WEBDAV_*` 未持久化设置，同步用进程内环境变量执行），真实跨设备拉取按下方步骤在第二台设备验收。
+预期：`test_sync.py` 14 项、`test_userdb.py` 7 项、`test_voice.py` 11 项全部通过（输出以 `OK` 结尾）；部署演练只打印计划复制的文件清单，不写入真实 `%APPDATA%\Rime`。本机小狼毫 0.18.0 与白霜底座已部署并重新部署成功（`LUNA_WEBDAV_*` 未持久化设置，同步用进程内环境变量执行），真实跨设备拉取按下方步骤在第二台设备验收。
 
 真实环境验收（需 WebDAV 与双端设备）：
 
@@ -80,7 +81,19 @@ pwsh -File deploy/windows.ps1 -TargetRoot "$env:TEMP\LUNA-rime-test" -WhatIf:$tr
 2. 两台 Windows 同步后 `windows/` 配置一致；跨平台拉取时不覆盖对方的 `windows/` 或 `android/` 目录。
 3. 同一文件两端同时修改后同步，预期出现 `.bak` 与 `.remote` 文件且原文件不被静默覆盖。
 
+## 第二阶段：语音输入
+
+统一接口在 `tools/voice/`，前端只依赖接口，不直接调用具体识别库。Windows 本地服务用 sherpa-onnx 离线识别 WAV（SenseVoice-Small 为主，Paraformer 为备选）：
+
+```powershell
+pip install sherpa-onnx
+python -m tools.voice.cli --wav sample.wav --model-dir models/sensevoice --lang zh
+```
+
+输出一行 JSON：`{"text": "...", "source": "voice"}`。模型文件不入 Git，`start` 时校验齐全，缺失直接报错。豆包 Provider 默认关闭，凭据只从环境变量读取（`LUNA_DOUBAO_ENABLED=1` 与 `LUNA_DOUBAO_API_KEY`，或旧版 `LUNA_DOUBAO_APP_ID` + `LUNA_DOUBAO_ACCESS_TOKEN`）；未启用或凭据缺失时零网络连接，协议实现前明确报错。Android 接口草案见 `android/voice/`，按其中 README 接入，不改 Trime 源码。
+
+验收边界：未安装 sherpa-onnx 或无模型、无豆包凭据、无 Android 设备时，不宣称本地真实识别、云端与真机通过。
+
 ## 后续阶段
 
-- 第二阶段：ASR Provider 接口与双端语音键（Android sherpa-onnx、Windows 本地服务、豆包云端）。
 - 第三阶段：上屏统计钩子与统计面板、Windows 候选自动翻译、场景自动匹配。
