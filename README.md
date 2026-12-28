@@ -73,7 +73,7 @@ python -I tests/test_voice.py
 pwsh -File deploy/windows.ps1 -TargetRoot "$env:TEMP\LUNA-rime-test" -WhatIf:$true
 ```
 
-预期：`test_sync.py` 14 项、`test_userdb.py` 7 项、`test_voice.py` 11 项全部通过（输出以 `OK` 结尾）；部署演练只打印计划复制的文件清单，不写入真实 `%APPDATA%\Rime`。本机小狼毫 0.18.0 与白霜底座已部署并重新部署成功（`LUNA_WEBDAV_*` 未持久化设置，同步用进程内环境变量执行），真实跨设备拉取按下方步骤在第二台设备验收。
+预期：`test_sync.py` 14 项、`test_userdb.py` 7 项、`test_voice.py` 12 项全部通过（输出以 `OK` 结尾，其中真模型用例在模型缺失时自动跳过）；部署演练只打印计划复制的文件清单，不写入真实 `%APPDATA%\Rime`。本机小狼毫 0.18.0 与白霜底座已部署并重新部署成功（`LUNA_WEBDAV_*` 未持久化设置，同步用进程内环境变量执行），真实跨设备拉取按下方步骤在第二台设备验收。
 
 真实环境验收（需 WebDAV 与双端设备）：
 
@@ -92,7 +92,7 @@ python -m tools.voice.cli --wav sample.wav --model-dir models/sensevoice --lang 
 
 输出一行 JSON：`{"text": "...", "source": "voice"}`。模型文件不入 Git，`start` 时校验齐全，缺失直接报错。豆包 Provider 默认关闭，凭据只从环境变量读取（`LUNA_DOUBAO_ENABLED=1` 与 `LUNA_DOUBAO_API_KEY`，或旧版 `LUNA_DOUBAO_APP_ID` + `LUNA_DOUBAO_ACCESS_TOKEN`）；未启用或凭据缺失时零网络连接，协议实现前明确报错。Android 接口草案见 `android/voice/`，按其中 README 接入，不改 Trime 源码。
 
-验收边界：未安装 sherpa-onnx 或无模型、无豆包凭据、无 Android 设备时，不宣称本地真实识别、云端与真机通过。
+验收状态（2026-12-28）：本机 sherpa-onnx 2.0.4 与 SenseVoice 模型（`models/sensevoice/`，不入 Git）已就绪，官方中文测试音频真实识别已通过，输出 `开饭时间早上九点至下午五点`，来源 `voice`。豆包流式协议与 Android 真机接入仍未完成，无凭据/无设备时不宣称云端与真机通过。
 
 ## 后续阶段
 

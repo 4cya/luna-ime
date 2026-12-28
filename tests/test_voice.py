@@ -132,5 +132,43 @@ class DoubaoTest(unittest.TestCase):
         self.assertEqual(provider.network_attempts, 0)
 
 
+class RealSenseVoiceTest(unittest.TestCase):
+    """可选真模型验收：模型或运行时缺失时跳过，不计失败。"""
+
+    def test_real_zh_wav(self):
+        model_dir = ROOT / "models" / "sensevoice"
+        wav_path = model_dir / "test_wavs" / "zh.wav"
+        if not wav_path.is_file() or not (model_dir / "model.int8.onnx").is_file():
+            self.skipTest("缺少 SenseVoice 模型或测试音频（models/sensevoice/test_wavs/zh.wav）")
+        try:
+            import sherpa_onnx  # noqa: F401
+        except ImportError:
+            self.skipTest("未安装 sherpa_onnx 运行时")
+
+        import array
+        import wave
+
+        with wave.open(str(wav_path), "rb") as wf:
+            self.assertEqual(wf.getframerate(), 16000)
+            self.assertEqual(wf.getsampwidth(), 2)
+            raw = wf.readframes(wf.getnframes())
+            channels = wf.getnchannels()
+        data = array.array("h")
+        data.frombytes(raw)
+        if channels > 1:
+            data = data[::channels]
+        samples = [v / 32768.0 for v in data]
+
+        provider = asr.LocalSherpaProvider(model_dir, "sensevoice")
+        finals = []
+        provider.start(lang="zh", on_final=finals.append)
+        provider.feed(samples)
+        result = provider.stop()
+        self.assertIsNotNone(result)
+        self.assertEqual(result.text, "开饭时间早上九点至下午五点")
+        self.assertEqual(result.source, "voice")
+        self.assertEqual(len(finals), 1)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

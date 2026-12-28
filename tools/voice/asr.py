@@ -120,6 +120,11 @@ class ASRProvider:
 
 
 def _default_engine_factory(model_dir, model):
+    if model_dir is None:
+        raise VoiceError(
+            "缺少本地模型目录：本地识别需要 sherpa_onnx 运行时与模型目录，"
+            "请先安装 sherpa-onnx 并指定 SenseVoice/Paraformer 模型目录"
+        )
     try:
         import sherpa_onnx
     except ImportError as e:
