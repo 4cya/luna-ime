@@ -90,9 +90,11 @@ pip install sherpa-onnx
 python -m tools.voice.cli --wav sample.wav --model-dir models/sensevoice --lang zh
 ```
 
-输出一行 JSON：`{"text": "...", "source": "voice"}`。模型文件不入 Git，`start` 时校验齐全，缺失直接报错。豆包 Provider 默认关闭，凭据只从环境变量读取（`LUNA_DOUBAO_ENABLED=1` 与 `LUNA_DOUBAO_API_KEY`，或旧版 `LUNA_DOUBAO_APP_ID` + `LUNA_DOUBAO_ACCESS_TOKEN`）；未启用或凭据缺失时零网络连接，协议实现前明确报错。Android 接口草案见 `android/voice/`，按其中 README 接入，不改 Trime 源码。
+输出一行 JSON：`{"text": "...", "source": "voice"}`。模型文件不入 Git，`start` 时校验齐全，缺失直接报错。豆包 Provider 默认关闭，凭据只从环境变量读取（`LUNA_DOUBAO_ENABLED=1` 与 `LUNA_DOUBAO_API_KEY`，或旧版 `LUNA_DOUBAO_APP_ID` + `LUNA_DOUBAO_ACCESS_TOKEN`）；未启用或凭据缺失时零网络连接，协议实现前明确报错。
 
-验收状态（2026-12-28）：本机 sherpa-onnx 2.0.4 与 SenseVoice 模型（`models/sensevoice/`，不入 Git）已就绪，官方中文测试音频真实识别已通过，输出 `开饭时间早上九点至下午五点`，来源 `voice`。豆包流式协议与 Android 真机接入仍未完成，无凭据/无设备时不宣称云端与真机通过。
+Android 端以 overlay 方式扩展同文 Trime v3.3.13：`android/trime/overlay/` 覆盖到 Trime 源码副本，`deploy/trime-android.ps1` 完成覆盖、主题空格长按绑定与 AAR 放置并构建 Debug APK。接入细节、模型放置与验收记录见 `android/voice/README.md`。
+
+验收状态（2026-12-28）：Windows 侧本机 sherpa-onnx 2.0.4 与 SenseVoice 模型（`models/sensevoice/`，不入 Git）已就绪，官方中文测试音频真实识别输出 `开饭时间早上九点至下午五点`，来源 `voice`。Android 侧在 MuMu 12（x86_64）安装自构建 Trime 调试包，长按空格触发本地语音：权限申请、录音、sherpa-onnx SenseVoice 解码与 `commitText` 上屏全链路已跑通；模拟器麦克风输入为静音，静音门限生效提示“未识别到内容”，真实人声识别需真机验收。豆包流式协议仍未实现。
 
 ## 后续阶段
 

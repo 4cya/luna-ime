@@ -1,6 +1,13 @@
 package ime.luna.voice
 
-/** Luna 统一 ASR 接口（Android 草案，与 Python 侧 tools/voice 状态机一致）。 */
+import com.k2fsa.sherpa.onnx.FeatureConfig
+import com.k2fsa.sherpa.onnx.OfflineModelConfig
+import com.k2fsa.sherpa.onnx.OfflineRecognizer
+import com.k2fsa.sherpa.onnx.OfflineRecognizerConfig
+import com.k2fsa.sherpa.onnx.OfflineSenseVoiceModelConfig
+import java.io.File
+
+/** Luna 统一 ASR 接口（与 Python 侧 tools/voice/asr.py 状态机一致）。 */
 interface AsrProvider {
     val supportsHotwords: Boolean
     val running: Boolean
@@ -56,19 +63,19 @@ class ProviderRegistry {
 }
 
 /**
- * sherpa-onnx 本地 Provider 接入点（第二阶段后续接 AAR 后补全）。
- * 模型文件按 manifest 校验（长度 + SHA-256）导入，不解压、不入 Git。
+ * sherpa-onnx 本地 Provider（SenseVoice 非流式）。
+ * 模型目录须包含 model.int8.onnx 与 tokens.txt，缺失时 start 直接抛 VoiceException。
  */
 class SherpaOnnxLocalProvider(
-    private val modelName: String = "sensevoice",
+    private val modelDir: File,
 ) : AsrProvider {
-    override val supportsHotwords: Boolean = modelName == "paraformer"
+    override val supportsHotwords: Boolean = false
     override var running: Boolean = false
         private set
 
     private var language: String = "zh"
-    private var hotwords: List<String> = emptyList()
-    private var onFinalCallback: ((RecognitionResult) -> Unit)? = null
+    private var chunks = ArrayList<FloatArray>()
+    private var recognizer: OfflineRecognizer? = null
 
     override fun start(
         language: String,
@@ -78,27 +85,77 @@ class SherpaOnnxLocalProvider(
     ) {
         setLanguage(language)
         setHotwords(hotwords)
-        // TODO(phase2): 初始化 sherpa-onnx AAR + 模型目录校验；缺失时抛 VoiceException。
-        throw VoiceException("sherpa-onnx AAR 接入未完成：请先集成运行时并导入模型文件")
+        requireFile("model.int8.onnx")
+        requireFile("tokens.txt")
+        chunks = ArrayList()
+        running = true
     }
 
-    override fun feed(samples: FloatArray) = Unit
+    private fun requireFile(name: String) {
+        val file = File(modelDir, name)
+        if (!file.isFile) throw VoiceException("语音模型缺失：${file.path}")
+    }
+
+    override fun feed(samples: FloatArray) {
+        if (running) chunks.add(samples)
+    }
 
     override fun stop(): RecognitionResult? {
+        if (!running) return null
         running = false
-        return null
+        val total = chunks.sumOf { it.size }
+        val audio = FloatArray(total)
+        var offset = 0
+        for (chunk in chunks) {
+            chunk.copyInto(audio, offset)
+            offset += chunk.size
+        }
+        chunks = ArrayList()
+        if (total == 0) return null
+        val engine = recognizer ?: createRecognizer().also { recognizer = it }
+        val stream = engine.createStream()
+        try {
+            stream.acceptWaveform(audio, SAMPLE_RATE)
+            engine.decode(stream)
+            val text = engine.getResult(stream).text.trim()
+            if (text.isEmpty()) return null
+            return RecognitionResult(text, "voice")
+        } finally {
+            stream.release()
+        }
+    }
+
+    private fun createRecognizer(): OfflineRecognizer {
+        val config = OfflineRecognizerConfig(
+            featConfig = FeatureConfig(sampleRate = SAMPLE_RATE, featureDim = 80),
+            modelConfig = OfflineModelConfig(
+                senseVoice = OfflineSenseVoiceModelConfig(
+                    model = File(modelDir, "model.int8.onnx").path,
+                    language = language,
+                    useInverseTextNormalization = true,
+                ),
+                tokens = File(modelDir, "tokens.txt").path,
+                numThreads = 2,
+                provider = "cpu",
+                debug = false,
+            ),
+        )
+        return OfflineRecognizer(assetManager = null, config = config)
     }
 
     override fun cancel() {
         running = false
+        chunks = ArrayList()
     }
 
     override fun setLanguage(language: String) {
         this.language = language
     }
 
-    override fun setHotwords(words: List<String>) {
-        hotwords = words
+    override fun setHotwords(words: List<String>) = Unit
+
+    companion object {
+        const val SAMPLE_RATE = 16000
     }
 }
 
