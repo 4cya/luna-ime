@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
-# 把 shared/ 推送到 Android /sdcard/rime。android/ 下的片段需手工合并进 trime.yaml。
+# 把 shared/ 推送到 Android Trime 用户目录。android/ 下的片段需手工合并进 trime.yaml。
+# Trime 向导选外部存储同步模式时目录为 /sdcard/Documents/rime（MuMu 12 实测）；
+# 选旧模式时为 /sdcard/rime，此时需把 REMOTE 改回 /sdcard/rime。
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-REMOTE="/sdcard/rime"
+REMOTE="/sdcard/Documents/rime"
 adb get-state >/dev/null
 adb shell mkdir -p "$REMOTE/scenes"
 adb push "$ROOT/shared/custom_phrase.txt" "$REMOTE/custom_phrase.txt"

@@ -5,7 +5,7 @@
 | 组件 | 冻结版本 | 发布日期 | 说明 |
 |---|---|---|---|
 | 小狼毫 Weasel | 0.18.0 | 2026-12-18 | Windows 前端，`%APPDATA%\Rime` |
-| 同文 Trime | v3.3.13 | 2026-11-01 | Android 前端，用户目录 `/sdcard/rime` |
+| 同文 Trime | v3.3.13 | 2026-11-01 | Android 前端；外部存储同步模式用户目录 `/sdcard/Documents/rime`，旧模式为 `/sdcard/rime` |
 | librime | 1.18.0（Weasel 0.18.0 内置）；上游最新 1.19.0 | 2026-12-19 | 双端共用拼音引擎，BSD-3-Clause |
 | 白霜拼音 rime-frost | nightly bd804bd6bc95（2026-12-27）；上游稳定标签 1.0.6（2026-11-23）未部署 | 2026-12-27（nightly 提交日） | 默认词库底座，GPL-3.0；部署源为 master 当前提交 |
 
@@ -21,4 +21,6 @@
 | gaboolic/rime-frost | master（nightly） | bd804bd6bc95 | 2026-12-27 |
 | iDvel/rime-ice | main | 1b6b7d8f0288 | 2026-12-23 |
 
-本机状态（2026-12-28 查）：小狼毫 0.18.0 已安装，数据目录 `%APPDATA%\Rime` 正常（内置 rime 1.18.0）；第一阶段配置已部署（`custom_phrase.txt`、`scenes/` 三表、`weasel.custom.yaml`），备份位于 `luna-backup-20261228104240`，`installation.yaml` 未覆盖。白霜底座已部署并设为默认首选方案（`default.custom.yaml` 中 `rime_frost` 第一位，朙月拼音保留第二位）：部署源为 rime-frost master `bd804bd6bc95`（nightly），备份位于 `luna-backup-frost-20261228105237`，本机 `custom_phrase.txt`、`installation.yaml`、`installation_id` 均未覆盖；`WeaselDeployer.exe /deploy` 成功，`build/default.yaml` 首项为 `rime_frost`，白霜主表/辅码表/英文表/拆字表产物齐全（`rime_frost.table.bin` 等）。`LUNA_WEBDAV_*` 环境变量未设置（同步用进程内环境变量执行，凭据不落盘），真实双向同步已通过 Koofr 验证（7 文件上传、二次 dry-run 全 skip），跨设备拉取待第二台设备验收。第二阶段真实识别已验收：本机 sherpa-onnx 2.0.4 与 SenseVoice 模型（`models/sensevoice/`，不入 Git）就绪，官方中文测试音频经 `python -m tools.voice.cli` 输出 `开饭时间早上九点至下午五点`（来源 `voice`）；豆包流式协议与 Android 真机接入仍未完成。
+本机状态（2026-12-28 查）：小狼毫 0.18.0 已安装，数据目录 `%APPDATA%\Rime` 正常（内置 rime 1.18.0）；第一阶段配置已部署（`custom_phrase.txt`、`scenes/` 三表、`weasel.custom.yaml`），备份位于 `luna-backup-20261228104240`，`installation.yaml` 未覆盖。白霜底座已部署并设为默认首选方案（`default.custom.yaml` 中 `rime_frost` 第一位，朙月拼音保留第二位）：部署源为 rime-frost master `bd804bd6bc95`（nightly），备份位于 `luna-backup-frost-20261228105237`，本机 `custom_phrase.txt`、`installation.yaml`、`installation_id` 均未覆盖；`WeaselDeployer.exe /deploy` 成功，`build/default.yaml` 首项为 `rime_frost`，白霜主表/辅码表/英文表/拆字表产物齐全（`rime_frost.table.bin` 等）。`LUNA_WEBDAV_*` 环境变量未设置（同步用进程内环境变量执行，凭据不落盘），真实双向同步已通过 Koofr 验证（7 文件上传、二次 dry-run 全 skip），跨设备拉取待第二台设备验收。第二阶段真实识别已验收：本机 sherpa-onnx 2.0.4 与 SenseVoice 模型（`models/sensevoice/`，不入 Git）就绪，官方中文测试音频经 `python -m tools.voice.cli` 输出 `开饭时间早上九点至下午五点`（来源 `voice`）；豆包流式协议与 Android 语音接入仍未完成。
+
+MuMu 模拟器验收（2026-12-28）：MuMu Player 12，Android 12，x86_64，1080x1920，adb 端口 5555（`adb connect 127.0.0.1:5555`）。Trime v3.3.13 x86_64 包已安装启用并设为默认输入法；首次向导选外部存储同步模式，授权目录为预建的 `/sdcard/Documents/rime`（DocumentsUI 向导内新建目录的文本输入无法写入，需先用 adb 建目录再在选择器中选中授权）。已推送白霜全套文件与 Luna `custom_phrase.txt`、三场景表；Trime 自动生成的 `default.custom.yaml` 会覆盖方案列表，须改写为 `rime_frost` 首选、`luna_pinyin` 次选后再触发部署，日志确认 6 方案构建成功，`build/default.yaml` 首项为 `rime_frost`，`rime_frost.table.bin` 约 63.7 MB。键盘验收须点击虚拟键盘按键：`input text` 与 `input keyevent` 绕过拼音组合，直接在编辑框写字；逐键点击验证 `nihao` 首选“你好”、`shiliyouxiang` 首选“示例邮箱”并上屏成功。

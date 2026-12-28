@@ -41,7 +41,7 @@ Android（连接已开启 USB 调试的手机）：
 bash deploy/android.sh
 ```
 
-脚本用 `adb push` 把 `shared/` 与场景词库推送到 `/sdcard/rime`，并提示重启 Trime 后重新部署。`android/trime_snippet.yaml` 为片段，需合并进手机上的 `trime.yaml` 对应节点后生效。
+脚本用 `adb push` 把 `shared/` 与场景词库推送到 `/sdcard/Documents/rime`（Trime 向导选外部存储同步模式时的用户目录，MuMu 12 实测；旧模式为 `/sdcard/rime`，需改脚本 `REMOTE`），并提示重启 Trime 后重新部署。`android/trime_snippet.yaml` 为片段，需合并进手机上的 `trime.yaml` 对应节点后生效。MuMu 部署与键盘验收细节见 `docs/BASELINE.md` 本机状态段。
 
 ### 3. WebDAV 同步
 
