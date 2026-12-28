@@ -1,0 +1,34 @@
+# 同步状态与备份，不入仓
+.sync-state.json
+*.bak.*
+*.remote.*
+*-backup-*/
+luna-backup-*/
+
+# 本机私有配置（只提交 .example 模板）
+installation.yaml
+devices/*/userdb-export.txt
+
+# 模型与资源文件（只记录下载地址与校验值）
+*.gram
+*.tar.bz2
+*.onnx
+models/
+
+# Python
+__pycache__/
+*.pyc
+
+# 本机统计原始文件（仅本机保存，同步走 devices/<设备ID>/stats/）
+*.local.jsonl
+
+# 编辑器与系统
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+.env
+.env.*
+!.env.example
+

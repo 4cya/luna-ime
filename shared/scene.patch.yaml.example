@@ -1,0 +1,9 @@
+# 场景词库挂载示例：合并进方案 .custom.yaml 的 patch 后重新部署生效。
+# 每个场景表以 table_translator@scene_<name> 形式启用，初始权重低于 custom_phrase。
+patch:
+  engine/translators:
+    - "table_translator@scene_chat"
+  scene_chat:
+    dictionary: ""
+    user_dict: scenes/scene_chat
+    initial_quality: 0.5

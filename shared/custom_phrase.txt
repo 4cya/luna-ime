@@ -1,0 +1,7 @@
+# Rime table
+# coding: utf-8
+#@/db_name	custom_phrase.txt
+#@/db_type	tabledb
+#
+# 自定义短语：文本<Tab>编码<Tab>权重，改动后重新部署生效。
+示例邮箱	示例编码	99

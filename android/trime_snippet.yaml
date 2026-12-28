@@ -1,0 +1,5 @@
+# Trime 专用配置片段：合并进手机 /sdcard/rime/trime.yaml 的对应节点后生效。
+# 仅放布局与外观相关项；方案与词库位于 shared/，不在此重复。
+preset_keyboards:
+  default:
+    name: 默认

@@ -1,0 +1,5 @@
+# Weasel 专用补丁模板：复制为 weasel.custom.yaml 后按本机修改。
+# 外观与候选窗参数按小狼毫 preset_style 配置；翻译开关在第二、三阶段启用。
+patch:
+  style:
+    color_scheme: default

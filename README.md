@@ -1,0 +1,79 @@
+# luna-ime
+
+基于 RIME + 白霜拼音的自研中文输入法项目。Windows 使用小狼毫 Weasel，Android 使用同文 Trime，共同步一套配置、短语、词库与统计数据。架构与底座选型见 `docs/ARCHITECTURE.md`，开发计划见 `docs/PLAN.md`，模块细则见 `docs/DESIGN.md`。
+
+## 目录结构
+
+```text
+luna-ime/
+  shared/       方案补丁、场景词库、custom_phrase.txt、installation.yaml 模板
+  windows/      Weasel 专用补丁
+  android/      Trime 专用配置片段（合并进 trime.yaml）
+  devices/      按设备分目录：stats/<日期>.jsonl、userdb-export.txt
+  tools/        sync.py（WebDAV 双向同步，仅标准库）
+  deploy/       windows.ps1、android.sh
+  tests/        同步逻辑单元测试
+  docs/DESIGN.md
+```
+
+## 第一阶段使用方法
+
+前置条件：Windows 已安装小狼毫或 Android 已安装同文 Trime，并完成白霜拼音（rime-frost）部署；WebDAV 服务可用（自建或第三方托管，地址形如 `https://dav.example.com/dav/`）。
+
+### 1. 准备本机配置
+
+复制 `shared/installation.yaml.example` 为 `installation.yaml`，把 `installation_id` 改为本机唯一标识（例如 `win-home`、`phone-01`），`sync_dir` 改为本机同步目录（见设计第 3.4 节）。
+
+### 2. 部署到本机
+
+Windows（先演练，再实际执行）：
+
+```powershell
+pwsh -File deploy/windows.ps1 -WhatIf:$true
+pwsh -File deploy/windows.ps1
+```
+
+脚本把 `shared/` 与 `windows/` 复制到 `%APPDATA%\Rime`，覆盖前先把被覆盖文件备份到 `%APPDATA%\Rime\luna-backup-<时间戳>`。执行后在小狼毫菜单中重新部署。
+
+Android（连接已开启 USB 调试的手机）：
+
+```bash
+bash deploy/android.sh
+```
+
+脚本用 `adb push` 把 `shared/` 与场景词库推送到 `/sdcard/rime`，并提示重启 Trime 后重新部署。`android/trime_snippet.yaml` 为片段，需合并进手机上的 `trime.yaml` 对应节点后生效。
+
+### 3. WebDAV 同步
+
+凭据只经环境变量传入，不写入仓库：
+
+```powershell
+$env:LUNA_WEBDAV_URL = "https://dav.example.com/dav/"
+$env:LUNA_WEBDAV_USER = "your-user"
+$env:LUNA_WEBDAV_PASSWORD = "your-app-password"
+python tools/sync.py --platform windows --device-id win-home
+```
+
+未设置环境变量时脚本直接报错退出。`--dry-run` 只打印计划不执行写入。冲突文件生成 `.bak.<时间戳>` 与 `.remote.<时间戳>`，脚本退出码为 3 以提示人工合并。
+
+用户词频库不直接同步：在本机用 `rime_dict_manager` 导出 `*.userdb` 为文本格式，保存为 `devices/<设备ID>/userdb-export.txt` 后再同步；恢复端导入该文本后重新部署。
+
+### 4. 验证
+
+```powershell
+python -m unittest discover -s tests -v
+pwsh -File deploy/windows.ps1 -TargetRoot "$env:TEMP\LUNA-rime-test" -WhatIf:$true
+```
+
+预期：单元测试全部通过；部署演练只打印将复制的文件清单，不写入真实 `%APPDATA%\Rime`。
+
+真实环境验收（需 WebDAV 与双端设备）：
+
+1. 在一台设备修改 `shared/custom_phrase.txt` 一条短语并同步，另一台设备拉取后重新部署，输入触发码确认短语上屏。
+2. 两台 Windows 同步后 `windows/` 配置一致；跨平台拉取时不覆盖对方的 `windows/` 或 `android/` 目录。
+3. 同一文件两端同时修改后同步，预期出现 `.bak` 与 `.remote` 文件且原文件不被静默覆盖。
+
+## 后续阶段
+
+- 第二阶段：ASR Provider 接口与双端语音键（Android sherpa-onnx、Windows 本地服务、豆包云端）。
+- 第三阶段：上屏统计钩子与统计面板、Windows 候选自动翻译、场景自动匹配。
