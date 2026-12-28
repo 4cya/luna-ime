@@ -115,6 +115,15 @@ class RemoteDiscoverTest(unittest.TestCase):
             self.assertEqual(by_rel["shared/a.txt"], "upload")
 
 
+class EnsureDirsTest(unittest.TestCase):
+    def test_creates_parent_root_first(self):
+        client = sync.WebDAVClient.__new__(sync.WebDAVClient)
+        calls = []
+        client.mkcol = lambda rel: calls.append(rel)
+        client.ensure_dirs("shared/scenes/a.yaml")
+        self.assertEqual(calls, ["", "shared", "shared/scenes"])
+
+
 class FakeWebDAV:
     """内存 WebDAV 替身：模拟 Depth:1 列举、ETag 与条件写入。"""
 

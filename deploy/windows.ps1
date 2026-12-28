@@ -25,6 +25,11 @@ function Add-Plan([string]$src, [string]$dst) {
 Get-ChildItem -Recurse -File (Join-Path $root "shared") | ForEach-Object {
     $rel = $_.FullName.Substring((Join-Path $root "shared").Length + 1)
     if ($rel -like "*.example") { $rel = $rel -replace "\.example$", "" }
+    # installation.yaml 含本机 installation_id，模板绝不覆盖本机文件。
+    if ($rel -eq "installation.yaml") {
+        Write-Host "跳过（仅模板，不覆盖本机 installation.yaml）：$($_.FullName)"
+        return
+    }
     Add-Plan $_.FullName (Join-Path $TargetRoot $rel)
 }
 Get-ChildItem -Recurse -File (Join-Path $root "windows") | ForEach-Object {
@@ -47,7 +52,11 @@ foreach ($item in $planned) {
     if (-not (Test-Path $dir)) { New-Item -ItemType Directory -Force $dir | Out-Null }
     if (Test-Path $item.Destination) {
         if (-not (Test-Path $backup)) { New-Item -ItemType Directory -Force $backup | Out-Null }
-        Copy-Item $item.Destination (Join-Path $backup ([IO.Path]::GetFileName($item.Destination))) -Force
+        $relBackup = $item.Destination.Substring($TargetRoot.Length + 1)
+        $bakPath = Join-Path $backup $relBackup
+        $bakDir = Split-Path -Parent $bakPath
+        if (-not (Test-Path $bakDir)) { New-Item -ItemType Directory -Force $bakDir | Out-Null }
+        Copy-Item $item.Destination $bakPath -Force
     }
     Copy-Item $item.Source $item.Destination -Force
 }
