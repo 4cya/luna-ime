@@ -104,9 +104,9 @@ Android 端以 overlay 方式扩展同文 Trime v3.3.13：`android/trime/overlay
 python tools/windows_ui.py
 ```
 
-仅用标准库（tkinter），含 8 个标签页：
+仅用标准库（tkinter），深色左侧导航（Luna 月牙标识、设置/运行两组入口）+ 浅色内容区的现代简约布局；顶部右侧固定「部署到小狼毫」「重新部署」，侧栏底部显示运行状态。8 个页面：
 
-- 概览：仓库/Rime 目录、WeaselDeployer、环境变量状态
+- 概览：环境键值表（仓库/Rime 目录、WeaselDeployer、方案文件、场景状态、WebDAV、本地语音模型）与刷新/打开目录
 - 外观：配色方案（读取本机 36 套预设并预览）、字体/字号、横排候选、内嵌预编辑，保存到 `windows/weasel.custom.yaml`（本机生成，已加入 `.gitignore`，不再由 `deploy/windows.ps1` 用模板覆盖）
 - 方案与短语：启用方案顺序、`chinese_english` 译文开关、自定义短语增删改
 - 场景：切换 `luna_scene.txt`、编辑 `shared/scenes/*.dict.yaml`
@@ -115,7 +115,7 @@ python tools/windows_ui.py
 - 语音：选择 WAV 调用 `tools/voice/cli.py` 的 SenseVoice 识别
 - 日志：操作与后台任务输出
 
-外观/方案/短语/场景保存到仓库文件；右下角“部署配置到小狼毫”执行 `deploy/windows.ps1`，“重新部署”调用 `WeaselDeployer.exe /deploy`（受本机权限影响时按提示在托盘菜单手动执行）。
+外观/方案/短语/场景保存到仓库文件；点击「部署到小狼毫」执行 `deploy/windows.ps1`，点击「重新部署」调用 `WeaselDeployer.exe /deploy`（受本机权限影响时按提示在托盘菜单手动执行）。
 
 ## 第三阶段（进行中）
 
