@@ -10,7 +10,7 @@ luna-ime/
   windows/      Weasel 专用补丁
   android/      Trime 专用配置片段（合并进 trime.yaml）
   devices/      按设备分目录：stats/<日期>.jsonl、userdb-export.txt
-  tools/        sync.py（WebDAV 双向同步）、userdb.py（词频文本合并）、voice/（统一 ASR 接口与本地 CLI，仅标准库）
+  tools/        sync.py（WebDAV 同步）、userdb.py（词频合并）、stats.py（统计汇总）、voice/（ASR 接口与 CLI）、windows_ui.py（Windows 设置界面）
   deploy/       windows.ps1、android.sh
   tests/        同步逻辑单元测试
   docs/DESIGN.md
@@ -71,6 +71,7 @@ python -I tests/test_sync.py
 python -I tests/test_userdb.py
 python -I tests/test_voice.py
 python -I tests/test_stats.py
+python -I tests/test_windows_ui.py
 pwsh -File deploy/windows.ps1 -TargetRoot "$env:TEMP\LUNA-rime-test" -WhatIf:$true
 ```
 
@@ -97,6 +98,25 @@ Android 端以 overlay 方式扩展同文 Trime v3.3.13：`android/trime/overlay
 
 验收状态（2026-12-28）：Windows 侧本机 sherpa-onnx 2.0.4 与 SenseVoice 模型（`models/sensevoice/`，不入 Git）已就绪，官方中文测试音频真实识别输出 `开饭时间早上九点至下午五点`，来源 `voice`。Android 侧在 MuMu 12（x86_64）安装自构建 Trime 调试包，长按空格触发本地语音：权限申请、录音、sherpa-onnx SenseVoice 解码与 `commitText` 上屏全链路已跑通；模拟器麦克风输入为静音，静音门限生效提示“未识别到内容”，真实人声识别需真机验收。豆包流式协议仍未实现。
 
+## Windows 设置界面（Tkinter）
+
+```powershell
+python tools/windows_ui.py
+```
+
+仅用标准库（tkinter），含 8 个标签页：
+
+- 概览：仓库/Rime 目录、WeaselDeployer、环境变量状态
+- 外观：配色方案（读取本机 36 套预设并预览）、字体/字号、横排候选、内嵌预编辑，保存到 `windows/weasel.custom.yaml`（本机生成，已加入 `.gitignore`，不再由 `deploy/windows.ps1` 用模板覆盖）
+- 方案与短语：启用方案顺序、`chinese_english` 译文开关、自定义短语增删改
+- 场景：切换 `luna_scene.txt`、编辑 `shared/scenes/*.dict.yaml`
+- 统计：按日与按来源汇总 `devices/*/stats/*.jsonl`
+- 同步：输入 WebDAV 地址/用户/密码与设备 ID，后台调用 `tools/sync.py`（支持 dry-run，凭据只传子进程不落盘）
+- 语音：选择 WAV 调用 `tools/voice/cli.py` 的 SenseVoice 识别
+- 日志：操作与后台任务输出
+
+外观/方案/短语/场景保存到仓库文件；右下角“部署配置到小狼毫”执行 `deploy/windows.ps1`，“重新部署”调用 `WeaselDeployer.exe /deploy`（受本机权限影响时按提示在托盘菜单手动执行）。
+
 ## 第三阶段（进行中）
 
 ### 统计
@@ -120,4 +140,4 @@ python tools/stats.py --root . --date 2026-12-28
 
 ### 待完成
 
-场景自动匹配（前台包名/窗口规则）、Windows 语音常驻服务（Rust + sherpa-onnx C API）、豆包流式、统计面板 UI。
+场景自动匹配（前台包名/窗口规则）、Windows 语音常驻服务（Rust + sherpa-onnx C API）、豆包流式、Android 统计/设置界面。

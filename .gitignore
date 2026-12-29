@@ -8,6 +8,8 @@ luna-backup-*/
 # 本机私有配置（只提交 .example 模板）
 installation.yaml
 devices/*/userdb-export.txt
+# Windows 设置界面按本机生成的外观补丁（模板为 windows/weasel.custom.yaml.example）
+windows/weasel.custom.yaml
 
 # 模型与资源文件（只记录下载地址与校验值）
 *.gram
