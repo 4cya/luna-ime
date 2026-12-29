@@ -17,6 +17,9 @@ windows/weasel.custom.yaml
 *.onnx
 models/
 
+# 安装包产物（不入仓）
+dist/
+
 # Python
 __pycache__/
 *.pyc

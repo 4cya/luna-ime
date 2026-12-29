@@ -14,7 +14,10 @@ import sys
 import threading
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
+if getattr(sys, "frozen", False):
+    ROOT = Path(os.environ.get("APPDATA", "")) / "Rime"
+else:
+    ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
@@ -1009,15 +1012,21 @@ class LunaUI:
             return
 
         def fn():
-            env = dict(os.environ)
-            env["LUNA_WEBDAV_URL"], env["LUNA_WEBDAV_USER"], env["LUNA_WEBDAV_PASSWORD"] = url, user, password
-            args = [sys.executable, "-I", str(ROOT / "tools" / "sync.py"), "--root", str(ROOT),
-                    "--platform", "windows", "--device-id", device, "--remote-url", url, "--user", user]
+            import contextlib
+            import io
+            from tools import sync as sync_mod
+            os.environ["LUNA_WEBDAV_URL"], os.environ["LUNA_WEBDAV_USER"], os.environ["LUNA_WEBDAV_PASSWORD"] = url, user, password
+            argv = ["--root", str(ROOT), "--platform", "windows", "--device-id", device,
+                    "--remote-url", url, "--user", user]
             if self.var_dry.get():
-                args.append("--dry-run")
-            proc = subprocess.run(args, cwd=str(ROOT), env=env, capture_output=True, text=True,
-                                  encoding="utf-8", errors="replace", timeout=180)
-            return (proc.stdout or "") + (proc.stderr or "") + f"退出码 {proc.returncode}\n"
+                argv.append("--dry-run")
+            buf = io.StringIO()
+            with contextlib.redirect_stdout(buf), contextlib.redirect_stderr(buf):
+                try:
+                    code = sync_mod.main(argv)
+                except SystemExit as e:
+                    code = e.code if isinstance(e.code, int) else 1
+            return buf.getvalue() + f"退出码 {code}\n"
 
         self.run_bg("WebDAV 同步", fn)
 

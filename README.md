@@ -117,6 +117,20 @@ python tools/windows_ui.py
 
 外观/方案/短语/场景保存到仓库文件；点击「部署到小狼毫」执行 `deploy/windows.ps1`，点击「重新部署」调用 `WeaselDeployer.exe /deploy`（受本机权限影响时按提示在托盘菜单手动执行）。
 
+## Windows 独立安装包
+
+产物：`dist/Luna-0.1.0-win-x64-setup.exe`（约 51 MB，NSIS，基于 Weasel 0.18.0 源码 + librime 1.19.0 构建）。仓库内相关源码为 `windows/weasel/LunaStats.h`（Weasel 上屏统计钩子）与 `windows/installer/luna.nsi`（NSIS 安装脚本）；Weasel 二进制由上游 0.18.0 源码叠加该钩子后编译，白霜文件取自本机已部署的 `%APPDATA%\Rime`。
+
+安装内容与行为：
+
+- 程序目录默认 `C:\Program Files\Rime\weasel-0.18.0`：x64 与 Win32 两套 `WeaselServer.exe`、`WeaselDeployer.exe`、`weaselx64.dll`、`weasel.dll`、`rime.dll`、`WeaselSetup.exe`、`Luna设置.exe`（PyInstaller 打包的设置界面）与基础 `data\`。
+- 用户目录 `%APPDATA%\Rime`：白霜拼音方案与词库（`cn_dicts`、`cn_dicts_cell`、`en_dicts`、`lua`、`opencc`、`zh-moqi.gram`）、Luna 补丁（`default.custom.yaml`、`rime_frost.custom.yaml`、`custom_phrase.txt`、`scenes/`、`lua/luna_scene.lua`、`weasel.custom.yaml`）以及工作副本（`shared/`、`deploy/`、`tools/`、`windows/`），设置界面安装形态下以 `%APPDATA%\Rime` 为根目录。
+- 安装流程：复制文件 → `WeaselSetup.exe /s` 注册 TSF → 启动 `WeaselServer.exe` 并在后台完成首次白霜部署 → `WeaselDeployer.exe /deploy` 应用 Luna 补丁。安装完成后托盘出现小狼毫/Weasel 图标，输入法列表中出现“小狼毫”；开始菜单“Luna 输入法”下有“Luna 设置”“重新部署”“用户配置文件夹”“卸载”。
+- 上屏统计：`WeaselServer` 在每次候选上屏时向 `%APPDATA%\Rime\devices\<installation_id>\stats\<YYYY-MM-DD>.jsonl` 追加 `source=pinyin` 事件，字段与 `tools/stats.py` 一致；`installation_id` 取自 Rime 的 `installation.yaml`。
+- 卸载：开始菜单“卸载”调用 `WeaselSetup.exe /u` 注销 TSF 并删除程序目录与注册表项；`%APPDATA%\Rime` 下的用户配置、词库与统计保留，需手动删除。
+
+安装包确认事项：安装程序需要管理员权限（写 `Program Files` 与注册 TSF）；重装或升级时直接覆盖 `%APPDATA%\Rime` 下的同名 Luna 配置，不保留旧文件备份；Windows 语音常驻服务尚未包含在安装包中，设置界面“语音”页仍为 WAV 文件识别入口。
+
 ## 第三阶段（进行中）
 
 ### 统计
@@ -140,4 +154,4 @@ python tools/stats.py --root . --date 2026-12-28
 
 ### 待完成
 
-场景自动匹配（前台包名/窗口规则）、Windows 语音常驻服务（Rust + sherpa-onnx C API）、豆包流式、Android 统计/设置界面。
+场景自动匹配（前台包名/窗口规则）、Windows 语音常驻服务（Rust + sherpa-onnx C API）、豆包流式、Android 统计/设置界面；Windows 上屏统计钩子已编入 Weasel 安装包，安装后需做一次实际上屏验收。
