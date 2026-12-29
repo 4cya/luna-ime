@@ -34,7 +34,11 @@ Get-ChildItem -Recurse -File (Join-Path $root "shared") | ForEach-Object {
 }
 Get-ChildItem -Recurse -File (Join-Path $root "windows") | ForEach-Object {
     $rel = $_.FullName.Substring((Join-Path $root "windows").Length + 1)
-    if ($rel -like "*.example") { $rel = $rel -replace "\.example$", "" }
+    # 模板不部署：windows/weasel.custom.yaml 由设置界面按本机生成，部署脚本绝不用 .example 覆盖本机文件。
+    if ($rel -like "*.example") {
+        Write-Host "跳过（仅模板，不覆盖本机文件）：$($_.FullName)"
+        return
+    }
     Add-Plan $_.FullName (Join-Path $TargetRoot $rel)
 }
 
