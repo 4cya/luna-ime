@@ -301,23 +301,178 @@ def load_color_schemes() -> list[dict]:
 
 # ---------- Tk 界面 ----------
 
+FONT = "Microsoft YaHei UI"
+FONT_BRAND = "Georgia"
+
+INK = "#13232B"
+INK_SOFT = "#1D323C"
+PAPER = "#F3F6F6"
+SURFACE = "#FFFFFF"
+LINE = "#E1E8E8"
+TEXT = "#15262C"
+MUTED = "#688087"
+ACCENT = "#256E65"
+ACCENT_HOVER = "#1D5C54"
+ACCENT_SOFT = "#DCEEEB"
+MOON = "#E7C98F"
+
+PAGES = [
+    ("overview", "概览", "输入法环境与当前状态"),
+    ("appearance", "外观", "候选窗配色、字体与显示方式"),
+    ("schema", "方案与短语", "启用的输入方案、候选译文与自定义短语"),
+    ("scene", "场景", "当前场景与场景词库"),
+    ("stats", "统计", "按日汇总的输入字数"),
+    ("sync", "同步", "通过 WebDAV 同步配置与统计"),
+    ("voice", "语音", "本地 SenseVoice 离线识别"),
+    ("log", "日志", "操作与后台任务记录"),
+]
+
+
+def apply_style(root: tk.Tk) -> None:
+    root.configure(bg=SURFACE)
+    style = ttk.Style(root)
+    style.theme_use("clam")
+    style.configure(".", background=SURFACE, foreground=TEXT, font=(FONT, 10))
+    style.configure("TFrame", background=SURFACE)
+    style.configure("TLabel", background=SURFACE, foreground=TEXT, font=(FONT, 10))
+    style.configure("Muted.TLabel", background=SURFACE, foreground=MUTED, font=(FONT, 9))
+    style.configure("Section.TLabel", background=SURFACE, foreground=TEXT, font=(FONT, 11, "bold"))
+    style.configure(
+        "TButton",
+        background="#EDF3F2",
+        foreground=TEXT,
+        bordercolor=LINE,
+        lightcolor="#EDF3F2",
+        darkcolor="#EDF3F2",
+        relief="flat",
+        borderwidth=0,
+        padding=(14, 7),
+        font=(FONT, 10),
+    )
+    style.map(
+        "TButton",
+        background=[("active", "#E0EAE8"), ("disabled", "#F2F5F5")],
+        foreground=[("disabled", MUTED)],
+    )
+    style.configure(
+        "Primary.TButton",
+        background=ACCENT,
+        foreground="#FFFFFF",
+        bordercolor=ACCENT,
+        lightcolor=ACCENT,
+        darkcolor=ACCENT,
+    )
+    style.map(
+        "Primary.TButton",
+        background=[("active", ACCENT_HOVER), ("disabled", "#A8C4C0")],
+        foreground=[("disabled", "#F2F7F6")],
+    )
+    style.configure(
+        "Quiet.TButton",
+        background=SURFACE,
+        foreground=ACCENT,
+        bordercolor=SURFACE,
+        lightcolor=SURFACE,
+        darkcolor=SURFACE,
+    )
+    style.map("Quiet.TButton", background=[("active", ACCENT_SOFT)])
+    style.configure(
+        "TEntry",
+        fieldbackground="#F8FAFA",
+        foreground=TEXT,
+        bordercolor=LINE,
+        lightcolor=LINE,
+        darkcolor=LINE,
+        padding=6,
+    )
+    style.map("TEntry", bordercolor=[("focus", ACCENT)])
+    style.configure(
+        "TCombobox",
+        fieldbackground="#F8FAFA",
+        background="#F8FAFA",
+        foreground=TEXT,
+        bordercolor=LINE,
+        lightcolor=LINE,
+        darkcolor=LINE,
+        arrowcolor=MUTED,
+        padding=5,
+    )
+    style.map("TCombobox", fieldbackground=[("readonly", "#F8FAFA")], bordercolor=[("focus", ACCENT)])
+    style.configure(
+        "TSpinbox",
+        fieldbackground="#F8FAFA",
+        foreground=TEXT,
+        bordercolor=LINE,
+        lightcolor=LINE,
+        darkcolor=LINE,
+        arrowcolor=MUTED,
+        padding=5,
+    )
+    style.configure(
+        "TCheckbutton",
+        background=SURFACE,
+        foreground=TEXT,
+        font=(FONT, 10),
+        indicatorcolor="#F8FAFA",
+        indicatorforeground=ACCENT,
+        bordercolor=LINE,
+    )
+    style.map(
+        "TCheckbutton",
+        background=[("active", SURFACE)],
+        indicatorcolor=[("selected", ACCENT)],
+    )
+    style.configure(
+        "TRadiobutton",
+        background=SURFACE,
+        foreground=TEXT,
+        font=(FONT, 10),
+        indicatorcolor="#F8FAFA",
+        indicatorforeground=ACCENT,
+    )
+    style.map("TRadiobutton", background=[("active", SURFACE)], indicatorcolor=[("selected", ACCENT)])
+    style.configure("TSeparator", background=LINE)
+    style.configure(
+        "Treeview",
+        background=SURFACE,
+        fieldbackground=SURFACE,
+        foreground=TEXT,
+        bordercolor=LINE,
+        lightcolor=LINE,
+        darkcolor=LINE,
+        rowheight=30,
+        font=(FONT, 10),
+    )
+    style.map("Treeview", background=[("selected", ACCENT_SOFT)], foreground=[("selected", TEXT)])
+    style.configure(
+        "Treeview.Heading",
+        background="#F4F7F7",
+        foreground=MUTED,
+        relief="flat",
+        borderwidth=0,
+        font=(FONT, 9, "bold"),
+        padding=(8, 6),
+    )
+    style.map("Treeview.Heading", background=[("active", "#EAF1F0")])
+
+
 class LunaUI:
     def __init__(self, root: tk.Tk):
         self.root = root
         root.title("Luna 输入法设置（Windows）")
-        root.geometry("1020x680")
-        root.minsize(860, 560)
+        root.geometry("1120x720")
+        root.minsize(940, 620)
+        apply_style(root)
         self.log_queue: queue.Queue = queue.Queue()
         self.schemes = load_color_schemes()
         self.scheme_by_key = {s["key"]: s for s in self.schemes}
+        self.pages: dict[str, tk.Frame] = {}
+        self.nav_items: dict[str, dict] = {}
+        self.current_page = ""
+        self.status = tk.StringVar(value="就绪")
 
-        top = ttk.Frame(root, padding=8)
-        top.pack(fill="x")
-        ttk.Label(top, text=f"仓库：{ROOT}").pack(side="left")
-        ttk.Label(top, text=f"Rime 目录：{rime_dir()}").pack(side="left", padx=12)
-
-        self.notebook = ttk.Notebook(root)
-        self.notebook.pack(fill="both", expand=True, padx=8, pady=4)
+        self._build_sidebar()
+        self._build_content()
         self._build_overview()
         self._build_appearance()
         self._build_schema_phrases()
@@ -326,14 +481,115 @@ class LunaUI:
         self._build_sync()
         self._build_voice()
         self._build_log_tab()
-
-        bar = ttk.Frame(root, padding=8)
-        bar.pack(fill="x")
-        self.status = tk.StringVar(value="就绪")
-        ttk.Label(bar, textvariable=self.status).pack(side="left")
-        ttk.Button(bar, text="部署配置到小狼毫", command=self.deploy).pack(side="right", padx=4)
-        ttk.Button(bar, text="重新部署", command=self.redeploy).pack(side="right", padx=4)
+        self._select_page("overview")
         self.root.after(150, self._poll_log)
+
+    def _build_sidebar(self) -> None:
+        self.sidebar = tk.Frame(self.root, bg=INK, width=224)
+        self.sidebar.pack(side="left", fill="y")
+        self.sidebar.pack_propagate(False)
+
+        brand = tk.Frame(self.sidebar, bg=INK)
+        brand.pack(fill="x", padx=22, pady=(24, 6))
+        mark = tk.Canvas(brand, width=30, height=30, bg=INK, highlightthickness=0)
+        mark.pack(side="left")
+        mark.create_oval(4, 3, 26, 27, fill=MOON, outline="")
+        mark.create_oval(12, 1, 31, 22, fill=INK, outline="")
+        name_box = tk.Frame(brand, bg=INK)
+        name_box.pack(side="left", padx=(10, 0))
+        tk.Label(name_box, text="Luna", bg=INK, fg="#F4F7F5", font=(FONT_BRAND, 20, "bold")).pack(anchor="w")
+        tk.Label(name_box, text="中文输入法", bg=INK, fg="#8AA2A8", font=(FONT, 8)).pack(anchor="w")
+
+        tk.Frame(self.sidebar, bg=INK).pack(fill="x", pady=8)
+
+        def nav_group(label: str, keys: list[str]) -> None:
+            tk.Label(
+                self.sidebar, text=label, bg=INK, fg="#789196", font=(FONT, 8), anchor="w"
+            ).pack(fill="x", padx=24, pady=(10, 4))
+            for key in keys:
+                title = next(p[1] for p in PAGES if p[0] == key)
+                row = tk.Frame(self.sidebar, bg=INK, cursor="hand2")
+                row.pack(fill="x", padx=12, pady=1)
+                bar = tk.Frame(row, bg=INK, width=3, height=22)
+                bar.pack(side="left", padx=(0, 12), pady=8)
+                lbl = tk.Label(row, text=title, bg=INK, fg="#B7C7CA", font=(FONT, 10), anchor="w")
+                lbl.pack(side="left", fill="x", expand=True, pady=8)
+                self.nav_items[key] = {"row": row, "bar": bar, "label": lbl}
+                for widget in (row, lbl):
+                    widget.bind("<Button-1>", lambda _e, k=key: self._select_page(k))
+                    widget.bind("<Enter>", lambda _e, k=key: self._nav_hover(k, True))
+                    widget.bind("<Leave>", lambda _e, k=key: self._nav_hover(k, False))
+
+        nav_group("设置", ["overview", "appearance", "schema", "scene"])
+        nav_group("运行", ["stats", "sync", "voice", "log"])
+
+        footer = tk.Frame(self.sidebar, bg=INK)
+        footer.pack(side="bottom", fill="x", padx=22, pady=(10, 16))
+        tk.Frame(footer, bg="#27404A", height=1).pack(fill="x", pady=(0, 12))
+        status_row = tk.Frame(footer, bg=INK)
+        status_row.pack(fill="x")
+        dot = tk.Canvas(status_row, width=10, height=10, bg=INK, highlightthickness=0)
+        dot.pack(side="left", pady=3)
+        dot.create_oval(2, 2, 8, 8, fill="#79C7B5", outline="")
+        tk.Label(
+            status_row, textvariable=self.status, bg=INK, fg="#9FB3B7", font=(FONT, 8),
+            wraplength=160, justify="left", anchor="w"
+        ).pack(side="left", padx=8)
+        tk.Label(footer, text="v0.1 · getluna.cc", bg=INK, fg="#567078", font=(FONT, 8)).pack(
+            anchor="w", pady=(10, 0)
+        )
+
+    def _nav_hover(self, key: str, entering: bool) -> None:
+        if key == self.current_page:
+            return
+        item = self.nav_items[key]
+        bg = INK_SOFT if entering else INK
+        fg = "#DCE8E8" if entering else "#B7C7CA"
+        item["row"].configure(bg=bg)
+        item["label"].configure(bg=bg, fg=fg)
+
+    def _build_content(self) -> None:
+        self.content = tk.Frame(self.root, bg=SURFACE)
+        self.content.pack(side="left", fill="both", expand=True)
+        header = tk.Frame(self.content, bg=SURFACE)
+        header.pack(fill="x", padx=30, pady=(22, 14))
+        titles = tk.Frame(header, bg=SURFACE)
+        titles.pack(side="left")
+        self.page_title = tk.StringVar()
+        self.page_subtitle = tk.StringVar()
+        tk.Label(titles, textvariable=self.page_title, bg=SURFACE, fg=TEXT, font=(FONT, 20, "bold")).pack(anchor="w")
+        tk.Label(titles, textvariable=self.page_subtitle, bg=SURFACE, fg=MUTED, font=(FONT, 9)).pack(anchor="w", pady=(3, 0))
+        actions = tk.Frame(header, bg=SURFACE)
+        actions.pack(side="right", anchor="e")
+        ttk.Button(actions, text="部署到小狼毫", style="Primary.TButton", command=self.deploy).pack(side="left", padx=(0, 8))
+        ttk.Button(actions, text="重新部署", command=self.redeploy).pack(side="left")
+        tk.Frame(self.content, bg=LINE, height=1).pack(fill="x")
+        self.page_host = tk.Frame(self.content, bg=SURFACE)
+        self.page_host.pack(fill="both", expand=True)
+
+    def _new_page(self, key: str) -> tk.Frame:
+        page = tk.Frame(self.page_host, bg=SURFACE)
+        self.pages[key] = page
+        return page
+
+    def _select_page(self, key: str) -> None:
+        if key == self.current_page:
+            return
+        if self.current_page:
+            old = self.nav_items[self.current_page]
+            old["row"].configure(bg=INK)
+            old["bar"].configure(bg=INK)
+            old["label"].configure(bg=INK, fg="#B7C7CA")
+            self.pages[self.current_page].pack_forget()
+        item = self.nav_items[key]
+        item["row"].configure(bg=INK_SOFT)
+        item["bar"].configure(bg=MOON)
+        item["label"].configure(bg=INK_SOFT, fg="#F0F5F4")
+        meta = next(p for p in PAGES if p[0] == key)
+        self.page_title.set(meta[1])
+        self.page_subtitle.set(meta[2])
+        self.pages[key].pack(fill="both", expand=True, padx=30, pady=20)
+        self.current_page = key
 
     # --- 日志与后台任务 ---
     def log(self, text: str) -> None:
@@ -386,31 +642,65 @@ class LunaUI:
 
     # --- 概览 ---
     def _build_overview(self) -> None:
-        page = ttk.Frame(self.notebook, padding=12)
-        self.notebook.add(page, text="概览")
-        self.overview_text = tk.StringVar()
-        ttk.Label(page, textvariable=self.overview_text, justify="left").pack(anchor="w")
-        ttk.Button(page, text="刷新状态", command=self._refresh_overview).pack(anchor="w", pady=8)
-        ttk.Button(page, text="打开 Rime 目录", command=lambda: os.startfile(str(rime_dir()))).pack(anchor="w")
-        ttk.Label(page, text="说明：外观、方案、短语、场景按钮保存到仓库文件；点击右下角「部署配置」复制到小狼毫；再点「重新部署」使候选窗生效。同步凭据只从环境变量读取，不落盘。", wraplength=900, justify="left").pack(anchor="w", pady=12)
+        page = self._new_page("overview")
+        ttk.Label(page, text="环境", style="Section.TLabel").pack(anchor="w", pady=(0, 10))
+        self.overview_vars: dict[str, tk.StringVar] = {}
+        rows = [
+            ("repo", "仓库根目录"),
+            ("rime", "Rime 数据目录"),
+            ("deployer", "WeaselDeployer"),
+            ("schema", "当前方案文件"),
+            ("scene", "场景状态文件"),
+            ("webdav", "WebDAV 凭据"),
+            ("voice", "本地语音模型"),
+        ]
+        table = tk.Frame(page, bg=SURFACE)
+        table.pack(fill="x")
+        for key, label in rows:
+            var = tk.StringVar()
+            self.overview_vars[key] = var
+            row = tk.Frame(table, bg=SURFACE)
+            row.pack(fill="x")
+            tk.Label(row, text=label, bg=SURFACE, fg=MUTED, font=(FONT, 9), width=16, anchor="w").pack(
+                side="left", pady=9
+            )
+            tk.Label(row, textvariable=var, bg=SURFACE, fg=TEXT, font=(FONT, 10), anchor="w", justify="left").pack(
+                side="left", pady=9, padx=(8, 0)
+            )
+            tk.Frame(table, bg=LINE, height=1).pack(fill="x")
+        action_row = ttk.Frame(page)
+        action_row.pack(anchor="w", pady=(18, 0))
+        ttk.Button(action_row, text="刷新状态", command=self._refresh_overview).pack(side="left")
+        ttk.Button(action_row, text="打开 Rime 目录", style="Quiet.TButton",
+                   command=lambda: os.startfile(str(rime_dir()))).pack(side="left", padx=(8, 0))
+        ttk.Label(
+            page,
+            text="外观、方案、短语与场景修改后保存到仓库，点击右上角「部署到小狼毫」复制配置，再点「重新部署」使候选窗生效。",
+            style="Muted.TLabel", wraplength=760, justify="left",
+        ).pack(anchor="w", pady=(22, 0))
         self._refresh_overview()
 
     def _refresh_overview(self) -> None:
         rd = rime_dir()
-        lines = [
-            f"仓库根目录：{ROOT}",
-            f"Rime 目录：{rd}（存在={rd.is_dir()}）",
-            f"WeaselDeployer：{weasel_deployer() or '未找到'}",
-            f"当前方案文件存在：{(rd/'default.custom.yaml').is_file()}",
-            f"场景状态文件：{rd/'luna_scene.txt'}",
-            f"WebDAV 环境变量：URL={'已设置' if os.environ.get('LUNA_WEBDAV_URL') else '未设置'}，用户={'已设置' if os.environ.get('LUNA_WEBDAV_USER') else '未设置'}，密码={'已设置' if os.environ.get('LUNA_WEBDAV_PASSWORD') else '未设置'}",
-        ]
-        self.overview_text.set("\n".join(lines))
+        deployer = weasel_deployer()
+        model = ROOT / "models" / "sensevoice"
+        webdav_parts = []
+        for env, name in (("LUNA_WEBDAV_URL", "地址"), ("LUNA_WEBDAV_USER", "用户"), ("LUNA_WEBDAV_PASSWORD", "密码")):
+            webdav_parts.append(f"{name}{'已设置' if os.environ.get(env) else '未设置'}")
+        self.overview_vars["repo"].set(str(ROOT))
+        self.overview_vars["rime"].set(f"{rd}  ·  {'存在' if rd.is_dir() else '未找到'}")
+        self.overview_vars["deployer"].set(str(deployer) if deployer else "未找到")
+        self.overview_vars["schema"].set("default.custom.yaml 存在" if (rd / "default.custom.yaml").is_file() else "default.custom.yaml 缺失")
+        scene_text = f"{rd / 'luna_scene.txt'}  ·  {'存在' if (rd / 'luna_scene.txt').is_file() else '未设置'}"
+        self.overview_vars["scene"].set(scene_text)
+        self.overview_vars["webdav"].set("  ·  ".join(webdav_parts))
+        self.overview_vars["voice"].set(f"{model}  ·  {'就绪' if (model / 'model.int8.onnx').is_file() else '未放置'}")
+        if hasattr(self, "page_title") and self.current_page == "overview":
+            self.status.set("就绪")
 
     # --- 外观 ---
     def _build_appearance(self) -> None:
-        page = ttk.Frame(self.notebook, padding=12)
-        self.notebook.add(page, text="外观")
+        page = self._new_page("appearance")
         init_path = live_weasel_patch() if live_weasel_patch().is_file() else repo_windows_patch()
         style = read_weasel_style(init_path)
         self.var_scheme = tk.StringVar(value=style["color_scheme"])
@@ -439,7 +729,7 @@ class LunaUI:
         self.preview = tk.Canvas(page, width=420, height=110, highlightthickness=1, highlightbackground="#999999")
         self.preview.grid(row=6, column=1, sticky="w", pady=10)
         ttk.Button(page, text="保存外观设置", command=self._save_appearance).grid(row=7, column=1, sticky="w")
-        ttk.Label(page, text="保存写入仓库 windows/weasel.custom.yaml，随后点右下角部署并重新部署。").grid(row=8, column=1, sticky="w", pady=6)
+        ttk.Label(page, text="保存写入仓库 windows/weasel.custom.yaml；点击右上角「部署到小狼毫」并「重新部署」生效。").grid(row=8, column=1, sticky="w", pady=6)
         self._preview_scheme()
 
     def _preview_scheme(self) -> None:
@@ -470,10 +760,12 @@ class LunaUI:
 
     # --- 方案与短语 ---
     def _build_schema_phrases(self) -> None:
-        page = ttk.Frame(self.notebook, padding=12)
-        self.notebook.add(page, text="方案与短语")
+        page = self._new_page("schema")
         ttk.Label(page, text="启用方案（顺序即优先级）").pack(anchor="w")
-        self.schema_list = tk.Listbox(page, height=6, width=40)
+        self.schema_list = tk.Listbox(page, height=4, width=32, bg="#F8FAFA", fg=TEXT, relief="flat",
+                                       highlightthickness=1, highlightbackground=LINE, highlightcolor=ACCENT,
+                                       selectbackground=ACCENT_SOFT, selectforeground=TEXT, font=(FONT, 10),
+                                       activestyle="none", borderwidth=0)
         self.schema_list.pack(anchor="w", pady=4)
         avail = sorted({p.name[: -len(".schema.yaml")] for p in rime_dir().glob("*.schema.yaml")})
         if "rime_frost" in avail:
@@ -494,20 +786,21 @@ class LunaUI:
         ttk.Separator(page).pack(fill="x", pady=10)
         ttk.Label(page, text="自定义短语").pack(anchor="w")
         cols = ("text", "code", "weight")
-        self.phrase_tree = ttk.Treeview(page, columns=cols, show="headings", height=7)
-        for col, title in (("text", "文本"), ("code", "编码"), ("weight", "权重")):
+        self.phrase_tree = ttk.Treeview(page, columns=cols, show="headings", height=5)
+        for col, title, width in (("text", "文本", 220), ("code", "编码", 220), ("weight", "权重", 80)):
             self.phrase_tree.heading(col, text=title)
+            self.phrase_tree.column(col, width=width, minwidth=60, stretch=(col != "weight"))
         self.phrase_tree.pack(fill="x", pady=4)
         self.phrase_tree.bind("<<TreeviewSelect>>", self._phrase_selected)
         form = ttk.Frame(page)
         form.pack(anchor="w")
         self.var_p_text, self.var_p_code, self.var_p_weight = tk.StringVar(), tk.StringVar(), tk.StringVar(value="99")
-        for label, var in (("文本", self.var_p_text), ("编码", self.var_p_code), ("权重", self.var_p_weight)):
-            ttk.Label(form, text=label).pack(side="left", padx=2)
-            ttk.Entry(form, textvariable=var, width=18).pack(side="left", padx=2)
-        ttk.Button(form, text="新增/更新", command=self._phrase_upsert).pack(side="left", padx=4)
-        ttk.Button(form, text="删除选中", command=self._phrase_delete).pack(side="left", padx=4)
-        ttk.Button(form, text="保存短语", command=self._phrase_save).pack(side="left", padx=4)
+        for label, var, width in (("文本", self.var_p_text, 16), ("编码", self.var_p_code, 14), ("权重", self.var_p_weight, 5)):
+            ttk.Label(form, text=label).pack(side="left", padx=(0, 4))
+            ttk.Entry(form, textvariable=var, width=width).pack(side="left", padx=(0, 8))
+        ttk.Button(form, text="新增/更新", command=self._phrase_upsert).pack(side="left", padx=(0, 6))
+        ttk.Button(form, text="删除选中", command=self._phrase_delete).pack(side="left", padx=(0, 6))
+        ttk.Button(form, text="保存短语", command=self._phrase_save).pack(side="left")
         self._load_phrases()
 
     def _load_schema_page(self) -> None:
@@ -593,8 +886,7 @@ class LunaUI:
 
     # --- 场景 ---
     def _build_scene(self) -> None:
-        page = ttk.Frame(self.notebook, padding=12)
-        self.notebook.add(page, text="场景")
+        page = self._new_page("scene")
         self.var_scene = tk.StringVar(value=read_scene_state(rime_dir() / "luna_scene.txt"))
         ttk.Label(page, text="当前场景（写入本机 luna_scene.txt，Lua 翻译器读取）").pack(anchor="w")
         for scene in SCENES:
@@ -605,17 +897,18 @@ class LunaUI:
         row = ttk.Frame(page); row.pack(anchor="w")
         ttk.Combobox(row, textvariable=self.var_scene_file, values=["chat", "work", "code"], width=16).pack(side="left")
         ttk.Button(row, text="加载词条", command=self._load_scene_entries).pack(side="left", padx=4)
-        self.scene_tree = ttk.Treeview(page, columns=("text", "code", "weight"), show="headings", height=8)
-        for col, title in (("text", "文本"), ("code", "编码"), ("weight", "权重")):
+        self.scene_tree = ttk.Treeview(page, columns=("text", "code", "weight"), show="headings", height=6)
+        for col, title, width in (("text", "文本", 220), ("code", "编码", 220), ("weight", "权重", 80)):
             self.scene_tree.heading(col, text=title)
+            self.scene_tree.column(col, width=width, minwidth=60, stretch=(col != "weight"))
         self.scene_tree.pack(fill="x", pady=4)
         form = ttk.Frame(page); form.pack(anchor="w")
         self.var_s_text, self.var_s_code, self.var_s_weight = tk.StringVar(), tk.StringVar(), tk.StringVar(value="99")
-        for label, var in (("文本", self.var_s_text), ("编码", self.var_s_code), ("权重", self.var_s_weight)):
-            ttk.Label(form, text=label).pack(side="left", padx=2)
-            ttk.Entry(form, textvariable=var, width=18).pack(side="left", padx=2)
-        ttk.Button(form, text="新增", command=self._scene_add_entry).pack(side="left", padx=4)
-        ttk.Button(form, text="保存场景词库", command=self._scene_save).pack(side="left", padx=4)
+        for label, var, width in (("文本", self.var_s_text, 16), ("编码", self.var_s_code, 14), ("权重", self.var_s_weight, 5)):
+            ttk.Label(form, text=label).pack(side="left", padx=(0, 4))
+            ttk.Entry(form, textvariable=var, width=width).pack(side="left", padx=(0, 8))
+        ttk.Button(form, text="新增", command=self._scene_add_entry).pack(side="left", padx=(0, 6))
+        ttk.Button(form, text="保存场景词库", command=self._scene_save).pack(side="left")
         self._load_scene_entries()
 
     def _scene_path(self) -> Path:
@@ -656,8 +949,7 @@ class LunaUI:
 
     # --- 统计 ---
     def _build_stats(self) -> None:
-        page = ttk.Frame(self.notebook, padding=12)
-        self.notebook.add(page, text="统计")
+        page = self._new_page("stats")
         row = ttk.Frame(page); row.pack(anchor="w")
         self.var_date = tk.StringVar()
         ttk.Label(row, text="日期（留空为全部）").pack(side="left")
@@ -667,9 +959,11 @@ class LunaUI:
         ttk.Label(page, textvariable=self.stats_label).pack(anchor="w", pady=6)
         cols = ("date", "pinyin", "voice", "phrase", "translation", "total", "sessions", "devices")
         titles = ("日期", "拼音", "语音", "短语", "翻译", "总计", "会话", "设备")
-        self.stats_tree = ttk.Treeview(page, columns=cols, show="headings", height=14)
-        for col, title in zip(cols, titles):
+        self.stats_tree = ttk.Treeview(page, columns=cols, show="headings", height=12)
+        widths = (108, 68, 68, 68, 68, 76, 68, 68)
+        for col, title, width in zip(cols, titles, widths):
             self.stats_tree.heading(col, text=title)
+            self.stats_tree.column(col, width=width, minwidth=50, anchor="w" if col == "date" else "center")
         self.stats_tree.pack(fill="both", expand=True)
         self._refresh_stats()
 
@@ -692,8 +986,7 @@ class LunaUI:
 
     # --- 同步 ---
     def _build_sync(self) -> None:
-        page = ttk.Frame(self.notebook, padding=12)
-        self.notebook.add(page, text="同步")
+        page = self._new_page("sync")
         self.var_url = tk.StringVar(value=os.environ.get("LUNA_WEBDAV_URL", ""))
         self.var_user = tk.StringVar(value=os.environ.get("LUNA_WEBDAV_USER", ""))
         self.var_password = tk.StringVar(value=os.environ.get("LUNA_WEBDAV_PASSWORD", ""))
@@ -730,8 +1023,7 @@ class LunaUI:
 
     # --- 语音 ---
     def _build_voice(self) -> None:
-        page = ttk.Frame(self.notebook, padding=12)
-        self.notebook.add(page, text="语音")
+        page = self._new_page("voice")
         self.var_model = tk.StringVar(value=str(ROOT / "models" / "sensevoice"))
         self.var_provider = tk.StringVar(value="sensevoice")
         self.var_lang = tk.StringVar(value="zh")
@@ -769,9 +1061,12 @@ class LunaUI:
 
     # --- 日志 ---
     def _build_log_tab(self) -> None:
-        page = ttk.Frame(self.notebook, padding=8)
-        self.notebook.add(page, text="日志")
-        self.log_text = scrolledtext.ScrolledText(page, wrap="word")
+        page = self._new_page("log")
+        self.log_text = scrolledtext.ScrolledText(
+            page, wrap="word", bg="#F7FAFA", fg=TEXT, relief="flat", borderwidth=0,
+            highlightthickness=1, highlightbackground=LINE, highlightcolor=ACCENT,
+            font=("Consolas", 9), insertbackground=ACCENT, padx=12, pady=10,
+        )
         self.log_text.pack(fill="both", expand=True)
 
 
