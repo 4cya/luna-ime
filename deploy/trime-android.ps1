@@ -13,17 +13,27 @@ $aarUrl = "https://github.com/k2-fsa/sherpa-onnx/releases/download/v2.0.4/$aarNa
 
 Copy-Item -Path "$overlay\*" -Destination $TrimeSrc -Recurse -Force
 
-# 内置主题各字母键盘的空格默认没有长按语音，这里统一绑定 VOICE_ASSIST。
+# 内置主题：空格长按绑定语音、上滑切换场景，并注册 LunaScene 预设键。
 $theme = Join-Path $TrimeSrc "app\src\main\assets\shared\trime.yaml"
 $text = [System.IO.File]::ReadAllText($theme)
+if (-not $text.Contains("LunaScene:")) {
+  $entry = "  LunaScene: {label: 场景, send: FUNCTION, command: luna_scene}"
+  if ($text.Contains("preset_keys:`r`n")) {
+    $text = $text.Replace("preset_keys:`r`n", "preset_keys:`r`n$entry`r`n")
+  } else {
+    $text = $text.Replace("preset_keys:`n", "preset_keys:`n$entry`n")
+  }
+}
 $plain = "{click: space, width: 30}"
 if ($text.Contains($plain)) {
-  $text = $text.Replace($plain, "{click: space, long_click: VOICE_ASSIST, width: 30}")
-  [System.IO.File]::WriteAllText($theme, $text)
-  Write-Host "已为宽度 30 的空格键绑定长按语音"
-} else {
-  Write-Host "空格键语音绑定已存在，跳过主题修补"
+  $text = $text.Replace($plain, "{click: space, long_click: VOICE_ASSIST, swipe_up: LunaScene, width: 30}")
 }
+$voiceOnly = "long_click: VOICE_ASSIST, width: 30}"
+if ($text.Contains($voiceOnly)) {
+  $text = $text.Replace($voiceOnly, "long_click: VOICE_ASSIST, swipe_up: LunaScene, width: 30}")
+}
+[System.IO.File]::WriteAllText($theme, $text)
+Write-Host "内置主题已绑定空格长按语音与上滑场景切换"
 
 $libs = Join-Path $TrimeSrc "app\libs"
 $aar = Join-Path $libs $aarName

@@ -21,3 +21,4 @@ patch:
       states: [ 拆分不提示, 拆分提示 ]
     - name: pin_cand
       states: [ 固顶关, 固顶开 ]
+  "engine/translators/@after last": lua_translator@*luna_scene
