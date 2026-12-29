@@ -6,10 +6,11 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 REMOTE="/sdcard/Documents/rime"
 adb get-state >/dev/null
-adb shell mkdir -p "$REMOTE/scenes"
+adb shell mkdir -p "$REMOTE/scenes" "$REMOTE/lua"
 adb push "$ROOT/shared/custom_phrase.txt" "$REMOTE/custom_phrase.txt"
 adb push "$ROOT/shared/default.custom.yaml" "$REMOTE/default.custom.yaml"
 adb push "$ROOT/shared/rime_frost.custom.yaml" "$REMOTE/rime_frost.custom.yaml"
+adb push "$ROOT/shared/lua/luna_scene.lua" "$REMOTE/lua/luna_scene.lua"
 for f in "$ROOT"/shared/scenes/*.dict.yaml; do
   adb push "$f" "$REMOTE/scenes/$(basename "$f")"
 done

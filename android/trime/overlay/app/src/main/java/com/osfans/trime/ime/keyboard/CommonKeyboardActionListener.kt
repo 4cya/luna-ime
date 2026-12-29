@@ -31,6 +31,7 @@ import com.osfans.trime.ime.window.BoardWindowManager
 import com.osfans.trime.ui.main.settings.ColorPickerDialog
 import com.osfans.trime.ui.main.settings.SoundEffectPickerDialog
 import com.osfans.trime.ui.main.settings.ThemePickerDialog
+import com.osfans.trime.ime.luna.LunaScene
 import com.osfans.trime.ime.voice.VoiceInputController
 import com.osfans.trime.util.AppUtils
 import com.osfans.trime.util.buildIntentFromAction
@@ -194,6 +195,7 @@ class CommonKeyboardActionListener(override val di: DI) : DIAware {
                     "select_candidate" -> handleSelectCandidate(arg)
                     "switch_hide_key_symbol" -> switchHideKeySymbol()
                     "switch_hide_key_hint" -> switchHideKeyHint()
+                    "luna_scene" -> LunaScene.cycle(service)
                     else -> handleIntentAction(action.command, arg)
                 }
             }

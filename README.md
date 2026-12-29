@@ -114,6 +114,10 @@ python tools/stats.py --root . --date 2026-12-28
 
 白霜方案自带 `en_gloss` Lua 过滤器（OpenCC 中英/英中词表写入候选注释），`shared/rime_frost.custom.yaml` 将 `chinese_english` 默认置为“翻译开”。部署脚本会把该补丁分发到两端；Trime 重新部署后候选注释直接可见（实测输入 `nihao` 首选“你好”附 `(hello how are you)`）。小狼毫侧应用补丁后需在托盘菜单执行“重新部署”。
 
+### 场景切换（手动粗界面）
+
+`shared/lua/luna_scene.lua` 作为 Rime Lua 翻译器读取用户目录 `luna_scene.txt` 决定当前场景（`default`/`chat`/`work`/`code`），按编码前缀匹配 `scenes/scene_<场景>.dict.yaml` 并产出带 `场景:<名称>` 注释的候选；`shared/rime_frost.custom.yaml` 通过 `engine/translators/@after last` 挂载 `lua_translator@*luna_scene`。Trime 端空格键上滑循环切换场景（`LunaScene.cycle` 写状态文件并提示 toast，空格预设键 `LunaScene` 由 `deploy/trime-android.ps1` 写入内置主题）；场景词库改动无需重新部署，Lua 模块改动需重启输入法进程加载。实测：切到 `work` 后输入 `xiangmu` 首选“项目进度”注释 `场景:work`。
+
 ### 待完成
 
-场景自动匹配与手动切换界面、Windows 语音常驻服务（Rust + sherpa-onnx C API）、豆包流式、统计面板 UI。
+场景自动匹配（前台包名/窗口规则）、Windows 语音常驻服务（Rust + sherpa-onnx C API）、豆包流式、统计面板 UI。
